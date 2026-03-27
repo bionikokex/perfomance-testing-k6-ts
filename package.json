@@ -1,0 +1,55 @@
+{
+  "name": "perfomance-testing-k6-ts",
+  "version": "1.0.0",
+  "description": "Load testing project with k6, TypeScript, esbuild and Victoria Metrics",
+  "packageManager": "yarn@1.22.22",
+  "scripts": {
+    "build": "node esbuild.config.js",
+    "build:watch": "node esbuild.config.js --watch",
+    "test:smoke": "k6 run dist/scenarios/smoke-test.js",
+    "test:load": "k6 run dist/scenarios/load-test.js",
+    "test:stress": "k6 run dist/scenarios/stress-test.js",
+    "test:spike": "k6 run dist/scenarios/spike-test.js",
+    "test:soak": "k6 run dist/scenarios/soak-test.js",
+    "test:mixed": "k6 run dist/scenarios/mixed-workload.js",
+    "test:all": "yarn build && yarn test:smoke && yarn test:load && yarn test:stress",
+    "docker:up": "docker-compose -f docker/victoria-metrics/docker-compose.yml up -d",
+    "docker:down": "docker-compose -f docker/victoria-metrics/docker-compose.yml down",
+    "docker:logs": "docker-compose -f docker/victoria-metrics/docker-compose.yml logs -f",
+    "lint": "eslint src/ --ext .ts",
+    "lint:fix": "eslint src/ --ext .ts --fix",
+    "typecheck": "tsc --noEmit",
+    "prepare": "husky"
+  },
+  "keywords": [
+    "k6",
+    "load-testing",
+    "performance",
+    "typescript",
+    "victoria-metrics",
+    "grafana"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^9.19.0",
+    "@types/k6": "^0.54.2",
+    "@types/node": "^22.10.5",
+    "@typescript-eslint/eslint-plugin": "^8.21.0",
+    "@typescript-eslint/parser": "^8.21.0",
+    "esbuild": "^0.24.2",
+    "eslint": "^9.19.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.4.3",
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "k6": "^0.0.0"
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "tsc --noEmit"
+    ]
+  }
+}
