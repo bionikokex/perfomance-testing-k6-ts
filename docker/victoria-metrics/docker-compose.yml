@@ -1,8 +1,28 @@
 version: '3.8'
 
 services:
+  k6-runner:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: k6-runner
+    volumes:
+      - ../../reports:/app/reports
+    environment:
+      - TEST_SCENARIO=${TEST_SCENARIO:-load-test}
+      - K6_CLOUD_TOKEN=${K6_CLOUD_TOKEN:-}
+      - VM_HOST=victoria-metrics
+      - VM_PORT=8428
+    networks:
+      - vm-network
+    depends_on:
+      victoria-metrics:
+        condition: service_healthy
+    profiles:
+      - run-once
+
   victoria-metrics:
-    image: victoriametrics/victorial-metrics:v1.105.0
+    image: victoriametrics/victoria-metrics:v1.105.0
     container_name: victoria-metrics
     ports:
       - "8428:8428"
@@ -16,8 +36,6 @@ services:
       - '--influxListenAddr=:8089'
       - '--graphiteListenAddr=:2003'
       - '--retentionPeriod=30d'
-      - '--maxLabelsPerTimeseries=30'
-      - '--search.maxSamplesPerQuery=10000000'
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8428/health"]
@@ -39,7 +57,6 @@ services:
       - '--promscrape.config=/etc/promscrape/config/prometheus.yml'
       - '--remoteWrite.url=http://victoria-metrics:8428/api/v1/write'
       - '--remoteWrite.tmpDataPath=/vmagentdata'
-      - '--logNewSeries=true'
       - '--httpListenAddr=:8429'
     restart: unless-stopped
     depends_on:
@@ -56,8 +73,6 @@ services:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
       - GF_USERS_ALLOW_SIGN_UP=false
-      - GF_SERVER_ROOT_URL=http://localhost:3000
-      - GF_FEATURE_TOGGLES_ENABLE=traceView
     volumes:
       - grafana-data:/var/lib/grafana
       - ./provisioning:/etc/grafana/provisioning:ro

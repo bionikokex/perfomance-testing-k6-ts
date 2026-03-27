@@ -43,6 +43,8 @@ This project provides a complete solution for performance testing with:
 - Real-time metrics streaming to Victoria Metrics
 - Pre-configured Grafana dashboards
 - Docker Compose for easy deployment
+- Dockerfile for CI/CD and scheduled tests
+- GitHub Actions workflow with scheduled jobs (8:00 and 20:00 UTC)
 - ESLint 10 + TypeScript for code quality
 - Husky + lint-staged for pre-commit hooks (lint + typecheck on every commit)
 
@@ -74,9 +76,13 @@ perfomance-testing-k6-ts/
 │       └── provisioning/       # Grafana configs
 ├── scripts/
 │   ├── run-with-metrics.sh
+│   ├── run-scheduled-test.sh
 │   └── generate-reports.sh
+├── .github/workflows/
+│   └── ci.yml                 # GitHub Actions (CI + scheduled tests)
 ├── reports/                    # Test reports
 ├── dist/                       # Compiled JavaScript
+├── Dockerfile                   # For CI/CD and scheduled tests
 ├── package.json
 ├── tsconfig.json
 ├── eslint.config.mjs
@@ -480,8 +486,10 @@ GitHub Actions workflow automatically:
 1. **Lints** code with ESLint on every push/PR
 2. **Typechecks** TypeScript on every push/PR
 3. **Builds** the project
-4. **Runs tests** (smoke, load, stress, spike)
-5. **Blocks merge** if any job fails
+4. **Builds Docker image** and pushes to GitHub Container Registry
+5. **Runs tests** (smoke, load, stress, spike)
+6. **Blocks merge** if any job fails
+7. **Scheduled tests** (8:00 and 20:00 UTC) - load test + soak test
 
 ### Required Secrets
 
@@ -491,8 +499,35 @@ GitHub Actions workflow automatically:
 
 | Trigger | Jobs |
 |---------|------|
-| Push to `main/master/develop` | All jobs |
+| Push to `main/master/develop` | All jobs + Docker build |
 | Pull Request to `main/master/develop` | All jobs |
+| Schedule (cron) | Scheduled tests with metrics |
+
+### Docker
+
+```bash
+# Build image
+docker build -t k6-runner .
+
+# Run scheduled test locally
+docker run --rm \
+  -e TEST_SCENARIO=load-test \
+  -e VM_HOST=localhost \
+  -e VM_PORT=8428 \
+  k6-runner \
+  k6 run /app/dist/scenarios/load-test.js \
+  --out influxdb="http://localhost:8428/influxdb/k6"
+```
+
+### Run with Docker Compose
+
+```bash
+# Start all services including k6-runner
+TEST_SCENARIO=load-test docker-compose -f docker/victoria-metrics/docker-compose.yml --profile run-once up
+
+# Start only monitoring
+docker-compose -f docker/victoria-metrics/docker-compose.yml up -d
+```
 
 ## Best Practices
 
