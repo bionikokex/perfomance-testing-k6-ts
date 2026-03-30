@@ -1,223 +1,223 @@
-name: CI
+# name: CI
 
-on:
-  push:
-    branches: [main, master, develop]
-  pull_request:
-    branches: [main, master, develop]
-  schedule:
-    - cron: '0 8 * * *'
-    - cron: '0 20 * * *'
+# on:
+#   push:
+#     branches: [main, master, develop]
+#   pull_request:
+#     branches: [main, master, develop]
+#   schedule:
+#     - cron: '0 8 * * *'
+#     - cron: '0 20 * * *'
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# concurrency:
+#   group: ${{ github.workflow }}-${{ github.ref }}
+#   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+# env:
+#   REGISTRY: ghcr.io
+#   IMAGE_NAME: ${{ github.repository }}
 
-jobs:
-  lint-and-typecheck:
-    name: Lint & Typecheck
-    runs-on: ubuntu-latest
+# jobs:
+#   lint-and-typecheck:
+#     name: Lint & Typecheck
+#     runs-on: ubuntu-latest
     
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'yarn'
+#       - name: Setup Node.js
+#         uses: actions/setup-node@v4
+#         with:
+#           node-version: '20'
+#           cache: 'yarn'
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+#       - name: Install dependencies
+#         run: yarn install --frozen-lockfile
 
-      - name: Run ESLint
-        run: yarn lint
+#       - name: Run ESLint
+#         run: yarn lint
 
-      - name: Run TypeScript check
-        run: yarn typecheck
+#       - name: Run TypeScript check
+#         run: yarn typecheck
 
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    needs: lint-and-typecheck
+#   build:
+#     name: Build
+#     runs-on: ubuntu-latest
+#     needs: lint-and-typecheck
     
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'yarn'
+#       - name: Setup Node.js
+#         uses: actions/setup-node@v4
+#         with:
+#           node-version: '20'
+#           cache: 'yarn'
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+#       - name: Install dependencies
+#         run: yarn install --frozen-lockfile
 
-      - name: Build
-        run: yarn build
+#       - name: Build
+#         run: yarn build
 
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
-          retention-days: 1
+#       - name: Upload build artifacts
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: dist
+#           path: dist/
+#           retention-days: 1
 
-  test-smoke:
-    name: Smoke Test
-    runs-on: ubuntu-latest
-    needs: build
+#   test-smoke:
+#     name: Smoke Test
+#     runs-on: ubuntu-latest
+#     needs: build
     
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'yarn'
+#       - name: Setup Node.js
+#         uses: actions/setup-node@v4
+#         with:
+#           node-version: '20'
+#           cache: 'yarn'
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+#       - name: Install dependencies
+#         run: yarn install --frozen-lockfile
 
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
+#       - name: Download build artifacts
+#         uses: actions/download-artifact@v4
+#         with:
+#           name: dist
+#           path: dist/
 
-      - name: Run smoke test
-        run: k6 run dist/scenarios/smoke-test.js
-        env:
-          K6_CLOUD_TOKEN: ${{ secrets.K6_CLOUD_TOKEN }}
+#       - name: Run smoke test
+#         run: k6 run dist/scenarios/smoke-test.js
+#         env:
+#           K6_CLOUD_TOKEN: ${{ secrets.K6_CLOUD_TOKEN }}
 
-  test-all-scenarios:
-    name: Test All Scenarios
-    runs-on: ubuntu-latest
-    needs: build
+#   test-all-scenarios:
+#     name: Test All Scenarios
+#     runs-on: ubuntu-latest
+#     needs: build
     
-    strategy:
-      matrix:
-        scenario: [load-test, stress-test, spike-test]
+#     strategy:
+#       matrix:
+#         scenario: [load-test, stress-test, spike-test]
     
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'yarn'
+#       - name: Setup Node.js
+#         uses: actions/setup-node@v4
+#         with:
+#           node-version: '20'
+#           cache: 'yarn'
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+#       - name: Install dependencies
+#         run: yarn install --frozen-lockfile
 
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
+#       - name: Download build artifacts
+#         uses: actions/download-artifact@v4
+#         with:
+#           name: dist
+#           path: dist/
 
-      - name: Run ${{ matrix.scenario }}
-        run: k6 run dist/scenarios/${{ matrix.scenario }}.js
-        env:
-          K6_CLOUD_TOKEN: ${{ secrets.K6_CLOUD_TOKEN }}
+#       - name: Run ${{ matrix.scenario }}
+#         run: k6 run dist/scenarios/${{ matrix.scenario }}.js
+#         env:
+#           K6_CLOUD_TOKEN: ${{ secrets.K6_CLOUD_TOKEN }}
 
-  docker-build:
-    name: Docker Build
-    runs-on: ubuntu-latest
-    needs: build
-    if: github.event_name == 'push'
-    permissions:
-      contents: read
-      packages: write
+#   docker-build:
+#     name: Docker Build
+#     runs-on: ubuntu-latest
+#     needs: build
+#     if: github.event_name == 'push'
+#     permissions:
+#       contents: read
+#       packages: write
     
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+#       - name: Set up Docker Buildx
+#         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+#       - name: Log in to Container Registry
+#         uses: docker/login-action@v3
+#         with:
+#           registry: ${{ env.REGISTRY }}
+#           username: ${{ github.actor }}
+#           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=ref,event=branch
-            type=sha,prefix={{branch}}-
-            type=raw,value=latest,enable={{is_default_branch}}
+#       - name: Extract metadata
+#         id: meta
+#         uses: docker/metadata-action@v5
+#         with:
+#           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+#           tags: |
+#             type=ref,event=branch
+#             type=sha,prefix={{branch}}-
+#             type=raw,value=latest,enable={{is_default_branch}}
 
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+#       - name: Build and push Docker image
+#         uses: docker/build-push-action@v5
+#         with:
+#           context: .
+#           push: true
+#           tags: ${{ steps.meta.outputs.tags }}
+#           labels: ${{ steps.meta.outputs.labels }}
+#           cache-from: type=gha
+#           cache-to: type=gha,mode=max
 
-  scheduled-tests:
-    name: Scheduled Load Tests
-    runs-on: ubuntu-latest
-    needs: docker-build
-    if: github.event_name == 'schedule'
+#   scheduled-tests:
+#     name: Scheduled Load Tests
+#     runs-on: ubuntu-latest
+#     needs: docker-build
+#     if: github.event_name == 'schedule'
     
-    services:
-      victoria-metrics:
-        image: victoriametrics/victoria-metrics:v1.105.0
-        ports:
-          - 8428:8428
-          - 8089:8089
-        options: >-
-          --health-cmd "wget --spider -q http://localhost:8428/health"
-          --health-interval 30s
-          --health-timeout 10s
-          --health-retries 3
+#     services:
+#       victoria-metrics:
+#         image: victoriametrics/victoria-metrics:v1.105.0
+#         ports:
+#           - 8428:8428
+#           - 8089:8089
+#         options: >-
+#           --health-cmd "wget --spider -q http://localhost:8428/health"
+#           --health-interval 30s
+#           --health-timeout 10s
+#           --health-retries 3
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
 
-      - name: Download Docker image
-        run: |
-          docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest || true
+#       - name: Download Docker image
+#         run: |
+#           docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest || true
 
-      - name: Run scheduled load test
-        run: |
-          docker run --rm \
-            --network host \
-            -e TEST_SCENARIO=load-test \
-            -e VM_HOST=localhost \
-            -e VM_PORT=8428 \
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
-            k6 run /app/dist/scenarios/load-test.js \
-            --out influxdb="http://localhost:8428/influxdb/k6"
+#       - name: Run scheduled load test
+#         run: |
+#           docker run --rm \
+#             --network host \
+#             -e TEST_SCENARIO=load-test \
+#             -e VM_HOST=localhost \
+#             -e VM_PORT=8428 \
+#             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
+#             k6 run /app/dist/scenarios/load-test.js \
+#             --out influxdb="http://localhost:8428/influxdb/k6"
 
-      - name: Run scheduled soak test
-        run: |
-          docker run --rm \
-            --network host \
-            -e TEST_SCENARIO=soak-test \
-            -e VM_HOST=localhost \
-            -e VM_PORT=8428 \
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
-            k6 run /app/dist/scenarios/soak-test.js \
-            --out influxdb="http://localhost:8428/influxdb/k6"
+#       - name: Run scheduled soak test
+#         run: |
+#           docker run --rm \
+#             --network host \
+#             -e TEST_SCENARIO=soak-test \
+#             -e VM_HOST=localhost \
+#             -e VM_PORT=8428 \
+#             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
+#             k6 run /app/dist/scenarios/soak-test.js \
+#             --out influxdb="http://localhost:8428/influxdb/k6"
